@@ -1,30 +1,40 @@
 #!/system/bin/sh
-# WebRTC Guard - 卸载时清理内核规则
+# WebRTC Guard - 卸载时清理
+#
+# 目标：卸载后不留东西——内核规则、开机脚本、配置、日志、旧版残留目录全部清掉。
 #
 # 为什么卸载要动 iptables：
-#   模块文件删掉不会自动撤掉已经写进内核的规则。不清理的话，
-#   被勾选的应用会一直连不上 WebRTC，直到下次重启才恢复。
+#   模块文件删掉不会自动撤掉已经写进内核的规则。不清理的话，被勾选的应用
+#   会一直连不上 WebRTC，直到下次重启才恢复。
 #
 # 为什么顺序是 清空 -> 摘跳转 -> 删链：
-#   iptables 不允许删除还在被引用的链，也不允许删除非空链。
-#   反过来做会报 "Device or resource busy" 或 "Too many links"，
-#   结果是链留在那儿，卸载不干净。
+#   iptables 不允许删除仍被引用的链，也不允许删除非空链。
+#   跳转可能因为历史问题出现多条，所以 -D 要循环到没有为止，
+#   只删一次会留下一条“空跳转”，下次装回来还可能叠出一条。
 #
-# 为什么两张表都要处理：
-#   应用规则时 IPv4 和 IPv6 各加了一份，只清一张表等于没清干净。
+# 为什么两张表都要处理：应用规则时 IPv4 和 IPv6 各加了一份。
 
 for t in iptables ip6tables; do
-  $t -w -F STUNBLOCK 2>/dev/null                    # 1. 清空链内规则
-  $t -w -D OUTPUT -j STUNBLOCK 2>/dev/null          # 2. 摘掉 OUTPUT 里的跳转
-  $t -w -X STUNBLOCK 2>/dev/null                    # 3. 删除已经空的链
+  $t -w -F STUNBLOCK 2>/dev/null
+  while $t -w -C OUTPUT -j STUNBLOCK 2>/dev/null; do
+    $t -w -D OUTPUT -j STUNBLOCK 2>/dev/null || break
+  done
+  $t -w -X STUNBLOCK 2>/dev/null
 done
 
-# 兼容"非模块安装"留下的开机脚本：
-# 如果之前用 /data/adb/service.d/99-webrtc-guard.sh 做过自启，它调用的
-# /data/adb/webrtc_guard/stun.sh 在卸载模块后依然存在，下次开机会把规则
-# 重新加回来。所以这里一并删掉，否则"卸载了还在拦"很难排查。
+# 开机自启脚本：当前名和旧名都删，避免重启后又把规则加回来
 rm -f /data/adb/service.d/99-webrtc-guard.sh
+rm -f /data/adb/service.d/99-dsh-stun.sh
 
-# 配置目录（/data/adb/webrtc_guard/packages）故意保留：
-#   重新安装模块时可以直接恢复之前勾选的应用，属于用户选择而非系统残留。
-#   确实想清空的话，手动删除目录即可：rm -rf /data/adb/webrtc_guard
+# 配置与独立部署目录。旧版（模块叫 stun_block 时）留下的目录也要清，
+# 否则卸载后 /data/adb 下还挂着 stun_block/packages、third.txt 这些残留。
+rm -rf /data/adb/webrtc_guard
+rm -rf /data/adb/stun_block
+rm -rf /data/adb/modules/stun_block
+rm -f /data/adb/dsh-stun.sh
+rm -f /data/adb/dsh-stun-remove.sh
+
+# 模块目录里的日志（管理器删模块目录时一般会一起删，这里兜底）
+rm -rf /data/adb/modules/webrtc_guard/logs
+
+# 说明：导出到 Download 的日志是用户自己保存的文件，不属于模块状态，保留不动。

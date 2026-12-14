@@ -173,9 +173,15 @@ webroot/icon.svg       模块图标
 
 ## 卸载
 
-在模块管理器中卸载即可。`uninstall.sh` 会清掉链、跳转和遗留的开机脚本；
-配置目录 `/data/adb/webrtc_guard` 会保留，重装后可继续用，想清空执行
-`rm -rf /data/adb/webrtc_guard`。
+在模块管理器中卸载即可。`uninstall.sh` 会把以下内容全部清掉，卸载后不留残留：
+
+- `STUNBLOCK` 链、`OUTPUT` 里的全部跳转（IPv4 + IPv6）
+- 开机自启脚本（`99-webrtc-guard.sh`，以及旧名 `99-dsh-stun.sh`）
+- 配置与日志目录 `/data/adb/webrtc_guard`
+- 旧版目录 `/data/adb/stun_block`、旧模块目录 `/data/adb/modules/stun_block`
+- 模块目录下的 `logs/`
+
+导出到 `Download/` 的日志属于你自己保存的文件，不随卸载删除。
 
 ## 致谢
 
