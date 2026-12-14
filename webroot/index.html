@@ -193,11 +193,15 @@ footer{color:var(--muted);font-size:10px;text-align:center;margin-top:14px}
   <section class="card" aria-labelledby="log-title">
     <div class="row">
       <h2 id="log-title">日志</h2>
-      <button id="logRefresh" class="secondary" type="button">刷新</button>
+      <div class="row" style="gap:6px">
+        <button id="logExport" class="secondary" type="button">导出</button>
+        <button id="logRefresh" class="secondary" type="button">刷新</button>
+      </div>
     </div>
     <div id="verdicts" class="verdicts"></div>
     <div class="loghead">最近事件</div>
     <div id="logs" class="loglist">读取中…</div>
+    <p class="hint" id="logPath">日志文件：读取中…</p>
   </section>
 
   <details class="card">
@@ -358,10 +362,12 @@ $("doctor").addEventListener("click", doctor);
 async function loadLog(){
   const v = $("verdicts"), l = $("logs");
   try{
-    const [vo, lo] = await Promise.all([
+    const [vo, lo, wp] = await Promise.all([
       sh(`sh ${BIN} verify`),
-      sh(`sh ${BIN} log 8`)
+      sh(`sh ${BIN} log 8`),
+      sh(`sh ${BIN} where`)
     ]);
+    $("logPath").textContent = "日志文件：" + (wp || "").trim();
     const rows = vo.trim().split("\n").filter(Boolean).map(x => {
       const p = x.split("\t");
       return { st: p[0], pkg: p[1], name: p[2], cnt: p[3] };
@@ -380,6 +386,19 @@ async function loadLog(){
   }
 }
 $("logRefresh").addEventListener("click", loadLog);
+$("logExport").addEventListener("click", async () => {
+  const b = $("logExport");
+  b.disabled = true; b.textContent = "导出中…";
+  try{
+    const p = (await sh(`sh ${BIN} export`)).trim();
+    msg("已导出：" + p);
+    await loadLog();
+  }catch(e){
+    msg("导出失败：" + e.message, true);
+  }finally{
+    b.disabled = false; b.textContent = "导出";
+  }
+});
 $("repair").addEventListener("click", async () => {
   const b = $("repair");
   b.disabled = true; b.textContent = "修复中…";

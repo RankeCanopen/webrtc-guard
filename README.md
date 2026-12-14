@@ -98,7 +98,17 @@ sh $STUN clear       # 清空清单
   `未生效 0/0` 说明规则没落到这个应用上（uid 解析不到、或还没点「应用」）
 - **最近事件**：带时间戳的操作记录（应用、暂停、恢复、修复、清单变更），最多保留 200 条
 
-日志写 `/data/adb/webrtc_guard/log`，不会无限增长。
+日志写在模块目录下，这是 Magisk/KernelSU 模块的通行位置：
+
+```
+/data/adb/modules/webrtc_guard/logs/webrtc-guard.log
+```
+
+独立部署（未装模块）时退回 `/data/adb/webrtc_guard/logs/`。只保留最近 200 行，不会无限增长。
+
+点日志卡右上角的「导出」，会把 **状态 + 逐应用生效核对 + 事件日志** 打包成一个
+`.log` 文件放到手机 `Download/` 下，文件名形如 `webrtc-guard-20261214-131126.log`，
+发 issue 时可以直接附上。对应命令是 `stun.sh export`。
 
 ## 应用名从哪来
 

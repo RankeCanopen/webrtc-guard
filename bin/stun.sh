@@ -40,8 +40,23 @@ label_of() {
 }
 
 # 事件日志：一行一条，带时间，最多保留 200 行（避免无限增长）
-LOGF=$BASE/log
+# 放在模块目录的 logs/ 下——这是 Magisk/KernelSU 模块的通行位置，
+# 文件管理器里紧挨着模块，排查时不用记路径。
+# 没装成模块（独立部署）时退回 /data/adb/webrtc_guard/logs。
+MODDIR_GUARD=/data/adb/modules/webrtc_guard
+if [ -d "$MODDIR_GUARD" ]; then
+  LOGDIR=$MODDIR_GUARD/logs
+else
+  LOGDIR=$BASE/logs
+fi
+LOGF=$LOGDIR/webrtc-guard.log
+
 logf() {
+  mkdir -p "$LOGDIR" 2>/dev/null
+  # 旧版本把日志写在 /data/adb/webrtc_guard/log，第一次写时迁过来
+  if [ ! -f "$LOGF" ] && [ -f "$BASE/log" ]; then
+    mv "$BASE/log" "$LOGF" 2>/dev/null
+  fi
   printf '%s %s\n' "$(date '+%m-%d %H:%M')" "$1" >> "$LOGF" 2>/dev/null
   n=$(wc -l < "$LOGF" 2>/dev/null || echo 0)
   if [ "$n" -gt 200 ]; then
@@ -177,6 +192,35 @@ verify() {
 
 log()  { tail -n "${2:-20}" "$LOGF" 2>/dev/null; }
 note() { logf "$1"; }
+where() { echo "$LOGF"; }
+
+# 导出：把状态 + 生效核对 + 事件日志写成一个 .log 文件到 Download，
+# 发 issue 时可以直接附上，不用让用户自己找路径
+export_log() {
+  dir=/sdcard/Download
+  [ -d "$dir" ] || dir=/storage/emulated/0/Download
+  [ -d "$dir" ] || { echo "找不到 Download 目录"; return 1; }
+  dst="$dir/webrtc-guard-$(date +%Y%m%d-%H%M%S).log"
+  ver=$(sed -n 's/^version=//p' "$MODDIR_GUARD/module.prop" 2>/dev/null | head -n 1)
+  {
+    echo "# WebRTC Guard 日志导出"
+    echo "# 时间: $(date '+%Y-%m-%d %H:%M:%S')"
+    echo "# 版本: ${ver:-独立部署}"
+    echo "# 机型: $(getprop ro.product.model 2>/dev/null) / Android $(getprop ro.build.version.release 2>/dev/null)"
+    echo "#"
+    echo "# === 状态 ==="
+    status | sed 's/^/# /'
+    echo "#"
+    echo "# === 生效核对 ==="
+    verify | sed 's/^/# /'
+    echo "#"
+    echo "# === 事件 ==="
+    tail -n 200 "$LOGF" 2>/dev/null
+  } > "$dst" 2>/dev/null
+  chmod 644 "$dst" 2>/dev/null
+  logf "导出日志：$dst"
+  echo "$dst"
+}
 
 # 自检：输出 状态<TAB>项目<TAB>说明<TAB>短值
 # 短值给界面上的方块用（例如"已开启"、"2 条"），说明留给底部小字。
@@ -285,6 +329,7 @@ repair_impl() {
   logf "修复：重建规则"
   mkdir -p "$BASE" 2>/dev/null
   [ -f "$CONF" ] || : > "$CONF"
+  mkdir -p "$LOGDIR" 2>/dev/null
   [ -f "$LOGF" ] || : > "$LOGF"
 
   MOD=/data/adb/modules/webrtc_guard
@@ -323,7 +368,9 @@ case "$1" in
   verify)   verify ;;
   log)      log "$@" ;;
   note)     shift; note "$*" ;;
+  export)   export_log ;;
+  where)    where ;;
   set)    shift; set_pkgs "$@" ;;
   clear)  clear_all ;;
-  *)      echo "用法: sh $0 list|apply|status|doctor|verify|log [行数]|note <文本>|enable|disable|toggle|repair|set <包名...>|clear" ; exit 2 ;;
+  *)      echo "用法: sh $0 list|apply|status|doctor|verify|log [行数]|note <文本>|export|enable|disable|toggle|repair|set <包名...>|clear" ; exit 2 ;;
 esac
