@@ -37,7 +37,7 @@ rm -rf /data/adb/modules_update/stun_block
 rm -f /data/adb/dsh-stun.sh
 rm -f /data/adb/dsh-stun-remove.sh
 
-# 模块目录里的日志（管理器删模块目录时一般会一起删，这里兜底）
-rm -rf /data/adb/modules/webrtc_guard/logs
+# 注意：/data/adb/modules/webrtc_guard 是模块本体目录，这里一行都不碰——
+# 不删、不改名，卸载后由模块管理器自己移除。
 
 # 说明：导出到 Download 的日志是用户自己保存的文件，不属于模块状态，保留不动。
