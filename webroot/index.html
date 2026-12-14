@@ -190,22 +190,22 @@ footer{color:var(--muted);font-size:10px;text-align:center;margin-top:14px}
     </div>
   </details>
 
-  <section class="card" aria-labelledby="log-title">
-    <div class="row">
-      <h2 id="log-title">日志</h2>
-      <div class="row" style="gap:6px">
+  <details class="card">
+    <summary>日志<span class="summary-hint">生效状态与事件</span></summary>
+    <div class="detail-body">
+      <div id="verdicts" class="verdicts"></div>
+      <div class="loghead">最近事件</div>
+      <div id="logs" class="loglist">读取中…</div>
+      <p class="hint" id="logPath">日志文件：读取中…</p>
+      <div class="row" style="margin-top:12px;justify-content:flex-end;gap:6px">
         <button id="logExport" class="secondary" type="button">导出</button>
         <button id="logRefresh" class="secondary" type="button">刷新</button>
       </div>
     </div>
-    <div id="verdicts" class="verdicts"></div>
-    <div class="loghead">最近事件</div>
-    <div id="logs" class="loglist">读取中…</div>
-    <p class="hint" id="logPath">日志文件：读取中…</p>
-  </section>
+  </details>
 
   <details class="card">
-    <summary>关于<span class="summary-hint">生效方式</span></summary>
+    <summary>关于<span class="summary-hint">完整信息</span></summary>
     <div class="detail-body">
       <p class="hint"><strong>本模块由 AI 创作</strong>，与 colorOSWIFI感知 原作者无隶属关系，也未获得授权；界面仅作风格参考，代码与功能为独立实现。</p>
       <p class="hint">重启后由开机脚本自动重新应用；本页面只读写配置并触发应用，不常驻后台。</p>
