@@ -14,6 +14,15 @@
 #   xt_udp 的 --dport 只接受单个 "起始:结束" 范围，逗号列表会被拒绝，
 #   所以 3478:3479 与 19302:19309 必须分开写。
 
+# 必须以 root 运行：脚本要读 /data/adb、写 iptables、调 pm。
+# 非 root 时给出明确原因——否则用户只能看到 bash 的 Permission denied，
+# 分不清是文件权限问题还是自己的 shell 不是 root。
+if [ "$(id -u 2>/dev/null)" != "0" ]; then
+  echo "WebRTC Guard: 需要 root 权限（当前 uid=$(id -u 2>/dev/null)）" >&2
+  echo "请先执行 su 获得 root，再运行本命令" >&2
+  exit 1
+fi
+
 BASE=/data/adb/webrtc_guard
 CONF=$BASE/packages
 CHAIN=STUNBLOCK

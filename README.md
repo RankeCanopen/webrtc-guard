@@ -76,6 +76,10 @@ Magisk 官方版没有模块 WebUI，请自行安装 WebUI。
 
 ### 命令行
 
+> **需要 root 权限**：先在终端执行 `su` 并授权（提示符变成 `#`），再运行下面的命令。
+> 普通 uid 直接运行会得到 `Permission denied`：`/data/adb` 只有 root 能进入，
+> 脚本还没开始执行就失败了。
+
 ```sh
 STUN=/data/adb/modules/webrtc_guard/bin/stun.sh
 
