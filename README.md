@@ -30,6 +30,18 @@ WebRTC 用 UDP 直连打洞。多数代理只接管 TCP，于是浏览器一个 
 - **开机自启**：等系统 `boot_completed` 后再应用，避免被 netd 覆盖
 - **并发安全**：mkdir 原子锁，连点不会把规则叠成两份
 
+## 隐私
+
+本模块不联网，也不上传任何数据。
+
+- 运行期只调用本机 `iptables` / `ip6tables` / `pm`，不发起任何网络请求
+- WebUI 为单文件，无外链资源，只通过 `ksu.exec` 执行本地命令
+- 包名清单与日志仅保存在本机 `/data/adb/webrtc_guard` 与手动导出的 `Download`
+- `module.prop` 未配置 `updateJson`，模块管理器不会代为请求更新接口
+
+唯一的网络行为发生在 GitHub Actions：打 tag 时从仓库下载源码、把打好的 zip 上传到 Release，
+运行在你手机之外的 GitHub 机器上。
+
 ## 安装
 
 > 版本号规则：`主.次.修`。
