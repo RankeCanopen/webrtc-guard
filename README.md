@@ -3,6 +3,8 @@
 
 # WebRTC Guard
 
+**Android 内核级 WebRTC STUN/TURN 泄露防护**
+
 按应用拦截 WebRTC 的 STUN/TURN UDP 端口，防止真实 IP 绕过代理经 WebRTC 泄露。
 
 保持你现有的透明代理（eBPF / TUN / 无代理）不动，只在内核防火墙层丢掉**指定应用**发往
