@@ -91,11 +91,9 @@ chmod 644 "$BASE/labels.tsv" 2>/dev/null
 
 # ---------- 管理器能力 ----------
 if [ -f /data/adb/ksud ] || [ -d /data/adb/ksu ]; then
-  ui_print "- 检测到 KernelSU 系管理器，可用模块 WebUI"
-elif [ -f /data/adb/apd ] || [ -d /data/adb/ap ]; then
-  ui_print "- 检测到 APatch，可用模块 WebUI"
+  ui_print "- 检测到 KernelSU，可用模块 WebUI"
 else
-  ui_print "! 当前管理器可能不支持模块 WebUI（Magisk 官方版没有），请用命令行"
+  ui_print "! Magisk 官方版没有模块 WebUI，请自行安装 WebUI"
 fi
 
 ui_print " "

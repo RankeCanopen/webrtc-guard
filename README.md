@@ -41,8 +41,12 @@ STUN 请求就可能暴露公网地址；代理是否处理 UDP 取决于代理�
 
 ## 安装
 
-1. 从 [Releases](../../releases) 下载 `webrtc_guard.zip`（不要用页面的 Download ZIP，会多一层目录）
-2. 在 KernelSU / SukiSU / APatch 的模块页选择「从本地安装」
+> **不要用 GitHub 页面的 Download ZIP**：那是仓库源码归档，会把 `.github/`、`.gitignore`
+> 一起打进去，外包装成 `webrtc-guard-main/` 目录，根目录没有 `module.prop`，模块管理器装不上。
+> 请到 [Releases](../../releases) 下载 `webrtc_guard.zip`。
+
+1. 从 [Releases](../../releases) 下载 `webrtc_guard.zip`
+2. 在 Magisk / KernelSU 的模块页选择「从本地安装」
 3. 重启或直接打开模块 WebUI
 
 安装时 `customize.sh` 会先做检查：
@@ -165,7 +169,7 @@ webroot/icon.svg       模块图标
 - 规则只覆盖指定端口的 UDP 流量，不能保证完全防止 IP 泄露；共享 UID 的应用也会一起受影响
 - 仅支持 Android 且需要 iptables；纯 nftables 环境需要自行适配
 - 换设备后应用名需要重新生成设备表
-- 自带 WebUI 需要 KernelSU / SukiSU / APatch，Magisk 官方版只能用命令行
+- 仅针对 Magisk / KernelSU；自带 WebUI 需要 KernelSU，Magisk 官方版请自行安装 WebUI
 
 ## 卸载
 
