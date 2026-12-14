@@ -55,7 +55,7 @@ WebRTC 用 UDP 直连打洞。多数代理只接管 TCP，于是浏览器一个 
 - 检测到旧模块 `stun_block`、或旧的独立自启脚本 → 提示并清理，避免重复应用
 - 自动把旧目录的勾选清单迁移到 `/data/adb/webrtc_guard`
 
-Magisk 官方版没有模块 WebUI，只能用下面的命令行方式。
+Magisk 官方版没有模块 WebUI，请自行安装 WebUI。
 
 ## 使用
 
