@@ -1,0 +1,7 @@
+id=webrtc_guard
+name=WebRTC Guard
+version=0.0.1
+versionCode=1
+author=dsh
+description=按应用拦截 WebRTC 的 STUN/TURN UDP 端口（3478-3479、19302-19309），防止真实 IP 经 WebRTC 泄露。WebUI 里勾选要保护的应用。本模块由 AI 创作，界面参考 colorOSWIFI感知，未获原作者授权。
+webuiIcon=webroot/icon.svg

@@ -1,1 +1,140 @@
-# webrtc-guard
+# WebRTC Guard
+
+按应用拦截 WebRTC 的 STUN/TURN UDP 端口，防止真实 IP 绕过代理经 WebRTC 泄露。
+
+保持你现有的透明代理（eBPF / TUN / 无代理）不动，只在内核防火墙层丢掉**指定应用**发往
+STUN/TURN 端口的数据包。
+
+## 它解决什么问题
+
+WebRTC 用 UDP 直连打洞。多数代理只接管 TCP，于是浏览器一个 STUN 请求就把你的真实
+公网 IP 交了出去——页面上显示的代理 IP 再干净也没用。
+
+本模块只做一件事：把被选中应用的 `UDP 3478–3479`、`19302–19309` 丢掉。
+
+- 已勾选的应用：WebRTC 拿不到公网候选地址，泄露检测显示"未检测到"
+- 其他应用、其他端口、TCP 全部不受影响
+
+## 特性
+
+- **按应用生效**：基于 `iptables -m owner --uid-owner`，只影响勾选的应用
+- **双栈**：IPv4 与 IPv6 同时处理
+- **独立链**：规则放在 `STUNBLOCK` 链，不污染系统和其他模块的规则
+- **WebUI**：搜索、勾选、应用；默认只列第三方应用，可切换显示系统应用
+- **自检**：9 项环境与状态检查，异常项标黄/标红
+- **一键修复**：清掉重复规则与重复跳转后按配置重建
+- **操作按钮**：模块卡片上一个按钮即可暂停/恢复保护
+- **开机自启**：等系统 `boot_completed` 后再应用，避免被 netd 覆盖
+- **并发安全**：mkdir 原子锁，连点不会把规则叠成两份
+
+## 安装
+
+1. 下载 `webrtc_guard.zip`
+2. 在 KernelSU / SukiSU / APatch 的模块页选择「从本地安装」
+3. 重启或直接打开模块 WebUI
+
+Magisk 官方版没有模块 WebUI，只能用下面的命令行方式。
+
+## 使用
+
+### WebUI
+
+模块页面点「打开」，勾选要保护的应用，点「应用」。
+「显示系统应用」开关默认关闭，打开后才列出系统包。
+
+### 操作按钮
+
+模块卡片上的操作按钮（`action.sh`）切换保护开关：
+
+- 有规则时点一下 → 暂停：撤掉内核规则，保留已勾选的清单
+- 再点一下 → 恢复：按清单重新写入
+
+暂停状态记在 `/data/adb/webrtc_guard/enabled`，重启后不会被开机脚本自动加回来。
+
+### 命令行
+
+```sh
+STUN=/data/adb/modules/webrtc_guard/bin/stun.sh
+
+sh $STUN list        # 包名 / uid / 是否勾选 / 应用名 / 是否第三方
+sh $STUN status      # 规则条数、应用数、开关状态
+sh $STUN doctor      # 9 项自检
+sh $STUN repair      # 一键修复：拆链重建，清理重复规则
+sh $STUN set com.microsoft.emmx com.quark.browser
+sh $STUN disable     # 暂停（保留清单）
+sh $STUN enable      # 恢复
+sh $STUN clear       # 清空清单
+```
+
+## 自检与修复
+
+自检输出 9 项，颜色含义：
+
+| 颜色 | 含义 |
+|---|---|
+| 绿 | 正常 |
+| 橙 | 警告：能运行，但状态不一致（例如规则数和配置对不上） |
+| 红 | 失败：保护可能不生效 |
+
+「规则」一项显示「实际 / 应为」。若显示 `4 条（应 2）`，说明存在重复规则，点「修复」即可。
+
+## 应用名从哪来
+
+Android 没有命令行接口能直接取应用显示名（没有 `aapt`，`pm` 也没有对应参数），
+所以名字来自两份表：
+
+1. **内置表** `bin/labels.builtin.tsv`：60+ 常用应用（微信、支付宝、Chrome、Claude…），随模块分发
+2. **设备表** `/data/adb/webrtc_guard/labels.tsv`：本机第三方应用，优先于内置表
+
+两份都没有的包，界面直接显示包名。解析失败的资源 ID（形如 `@7F1400BE`）会被忽略。
+
+设备表需要外部生成（在 PC 或 Termux 上用 `pyaxmlparser` 解析 APK 的
+`AndroidManifest.xml` + `resources.arsc`），不在模块能力范围内。
+
+## 原理
+
+```
+iptables -N STUNBLOCK
+iptables -I OUTPUT 1 -j STUNBLOCK
+iptables -A STUNBLOCK -p udp -m owner --uid-owner <uid> --dport 3478:3479 -j DROP
+iptables -A STUNBLOCK -p udp -m owner --uid-owner <uid> --dport 19302:19309 -j DROP
+```
+
+独立链的好处：重复应用时只 flush 自己的链，不误伤系统规则；卸载时一条 `-X` 干净移除。
+
+## 目录结构
+
+```
+action.sh              模块卡片操作按钮（暂停/恢复）
+bin/stun.sh            全部命令
+bin/labels.builtin.tsv 内置常用应用名
+service.sh             开机应用
+uninstall.sh           卸载清理
+webroot/index.html     WebUI（单文件，无外部依赖）
+webroot/icon.svg       模块图标
+```
+
+## 已知限制
+
+- 被勾选的应用无法建立 WebRTC 连接（网页会议、网页语音、云游戏）
+- 仅支持 Android 且需要 iptables；纯 nftables 环境需要自行适配
+- 换设备后应用名需要重新生成设备表
+- 自带 WebUI 需要 KernelSU / SukiSU / APatch，Magisk 官方版只能用命令行
+
+## 卸载
+
+在模块管理器中卸载即可。`uninstall.sh` 会清掉链、跳转和遗留的开机脚本；
+配置目录 `/data/adb/webrtc_guard` 会保留，重装后可继续用，想清空执行
+`rm -rf /data/adb/webrtc_guard`。
+
+## 致谢
+
+界面风格参考 **colorOSWIFI感知** v1.7.0（`coloros_wifi_sense`），作者 **酷安@NVMEX夜莺**。
+配色、卡片尺寸与排版沿用其设计语言。
+
+> **声明**：本模块由 AI 创作，与原模块及其作者**无直接关系**，
+> 也**未获得原作者授权**。仅作界面风格参考，代码与功能均为独立实现。
+
+## 许可证
+
+MIT，见 [LICENSE](LICENSE)。

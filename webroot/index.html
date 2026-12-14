@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>WebRTC Guard</title>
+<style>
+:root{
+  font-family:system-ui,-apple-system,"Segoe UI","PingFang SC",sans-serif;
+  color-scheme:light dark;
+  color:#183254;background:#eff5ff;
+  --card:#fff;--muted:#4d6380;--line:#d6e3f4;--accent:#155dcc;--soft:#e7f0ff;--switch-off:#7c91ad;
+}
+@media (prefers-color-scheme:dark){
+  :root{color:#eaf2ff;background:#0b1019;--card:#151f30;--muted:#a6b8d2;--line:#2d3c54;
+        --accent:#83b7ff;--soft:#1c3454;--switch-off:#506482}
+  .primary{color:#0c1b30}
+  #message.error{color:#ffab9b}
+}
+*{box-sizing:border-box}
+body{margin:0}
+main{max-width:860px;padding:20px 14px 28px;margin:auto}
+header{display:flex;align-items:baseline;gap:10px;margin-bottom:16px}
+h1{font-size:23px;letter-spacing:-.5px;margin:0;font-weight:650}
+h2{font-size:14px;font-weight:650;margin:0}
+.muted{color:var(--muted);font-size:11px;line-height:1.5}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:10px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.row.muted{color:var(--muted);font-size:11px}
+.badge{font-size:11px;padding:5px 9px;border-radius:30px;background:var(--soft);color:var(--accent);flex-shrink:0}
+.badge.off{background:transparent;color:var(--muted);border:1px solid var(--line)}
+.status-line{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:12px 0 4px}
+.status-line .name{font-size:15px;font-weight:600;overflow-wrap:anywhere;min-width:0}
+.signal{display:flex;align-items:baseline;gap:4px;flex-shrink:0}
+.signal strong{font-size:32px;font-weight:550;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.signal span{font-size:11px;color:var(--muted)}
+#state-detail{font-size:12px;color:var(--muted);margin:4px 0 8px}
+.hint{color:var(--muted);font-size:11px;line-height:1.5;margin:6px 0 0}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:9px;
+       min-height:38px;padding:8px 11px;background:var(--card);color:inherit;font-size:12px}
+button:active{opacity:.85}
+button:disabled{opacity:.5;cursor:default}
+.secondary{font-size:11px;padding:7px 10px}
+.primary{width:100%;color:#fff;background:var(--accent);border-color:var(--accent);
+         margin-top:10px;font-size:12px;font-weight:600}
+input.search{display:block;width:100%;min-height:38px;margin:10px 0 0;padding:8px 10px;
+  border:1px solid var(--line);border-radius:9px;background:var(--card);color:inherit;
+  font:inherit;font-size:12px;outline:none}
+input.search:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+ul.apps{list-style:none;margin:6px 0 0;padding:0}
+ul.apps li{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:9px 0;border-bottom:1px solid var(--line)}
+ul.apps li:last-child{border-bottom:0}
+.app-name{font-size:12.5px;font-weight:600;overflow-wrap:anywhere}
+.app-pkg{font-size:10.5px;color:var(--muted);overflow-wrap:anywhere;margin-top:1px}
+.app-meta{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:1px}
+.tiles{display:flex;flex-direction:column;gap:8px;margin:10px 0 0}
+.swrow{display:flex;align-items:center;gap:6px}
+.tile{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.tile .tl{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);min-width:0}
+.tile .tv{font-size:13px;font-weight:650;font-variant-numeric:tabular-nums;flex:none}
+.dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--muted)}
+.dot.ok{background:#2f9e44}
+.dot.warn{background:#e8590c}
+.dot.fail{background:#c92a2a}
+@media (prefers-color-scheme:dark){
+  .dot.ok{background:#69db7c}.dot.warn{background:#ffa94d}.dot.fail{background:#ff8787}
+}
+.diag{margin-top:12px;padding-top:8px;border-top:1px dashed var(--line)}
+.diag div{display:flex;gap:8px;font-size:11px;color:var(--muted);line-height:1.7}
+.diag b{font-weight:500;flex:none;min-width:52px}
+.diag span{flex:1;min-width:0;overflow-wrap:anywhere}
+.empty{color:var(--muted);font-size:11px;text-align:center;padding:22px 0;justify-content:center}
+input[role=switch]{appearance:none;flex-shrink:0;width:44px;height:27px;border-radius:30px;
+  background:var(--switch-off);position:relative;cursor:pointer;transition:background .12s;margin:0}
+input[role=switch]::after{content:"";position:absolute;top:4px;left:4px;width:19px;height:19px;
+  border-radius:50%;background:#fff;transition:left .12s}
+input[role=switch]:checked{background:var(--accent)}
+input[role=switch]:checked::after{left:21px}
+details.card{padding:0}
+details.card summary{list-style:none;cursor:pointer;padding:16px;display:flex;
+  align-items:baseline;gap:8px;justify-content:space-between}
+details.card summary::-webkit-details-marker{display:none}
+details.card summary::after{content:"›";color:var(--muted);font-size:16px;line-height:1;
+  transform:rotate(90deg);transition:transform .15s;margin-left:2px}
+details.card[open] summary::after{transform:rotate(-90deg)}
+details.card[open] summary{border-bottom:1px solid var(--line)}
+.summary-hint{display:block;color:var(--muted);font-size:11px;font-weight:400;margin-left:auto}
+.detail-body{padding:14px 16px 16px}
+dl{display:grid;grid-template-columns:1fr auto;gap:8px;margin:0;font-size:12px}
+dt{color:var(--muted)}
+dd{margin:0;font-variant-numeric:tabular-nums;text-align:right}
+#message{min-height:0;margin:10px 2px;font-size:12px;color:var(--accent);line-height:1.5}
+#message:empty{display:none}
+#message.error{color:#b44839}
+footer{color:var(--muted);font-size:10px;text-align:center;margin-top:14px}
+@media (max-width:340px){main{padding:16px 10px}.card{padding:13px}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>WebRTC Guard</h1>
+    <span class="muted">WebRTC 防泄露</span>
+  </header>
+
+  <section class="card" aria-labelledby="status-title">
+    <div class="row">
+      <h2 id="status-title">当前状态</h2>
+      <span id="state" class="badge off">读取中</span>
+    </div>
+    <div class="status-line">
+      <div style="min-width:0">
+        <div class="name">受保护应用</div>
+        <p id="state-detail">只对这些应用丢弃 WebRTC 的 STUN/TURN 包。</p>
+      </div>
+      <div class="signal"><strong id="count">—</strong><span>个</span></div>
+    </div>
+    <div class="row muted">
+      <span id="updated">尚未刷新</span>
+      <button id="refresh" class="secondary" type="button">刷新</button>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="check-title">
+    <div class="row">
+      <h2 id="check-title">自检</h2>
+      <div class="row" style="gap:6px">
+        <button id="repair" class="secondary" type="button">修复</button>
+        <button id="doctor" class="secondary" type="button">重新检测</button>
+      </div>
+    </div>
+    <div id="tiles" class="tiles">
+      <div class="tile"><span class="tl"><span class="dot"></span>检测中</span><span class="tv">—</span></div>
+    </div>
+    <div id="diag" class="diag"></div>
+  </section>
+
+  <section class="card" aria-labelledby="apps-title">
+    <div class="row">
+      <h2 id="apps-title">应用列表</h2>
+      <output id="picked" class="muted">已选 0 个</output>
+    </div>
+    <p class="hint">勾选后点「应用」，只拦这些应用的 UDP 3478–3479、19302–19309。</p>
+    <div class="row" style="margin-top:10px">
+      <span class="muted" id="listHint">仅显示第三方应用</span>
+      <label class="swrow">
+        <span class="muted" style="margin-right:6px">显示系统应用</span>
+        <input id="sysToggle" type="checkbox" role="switch" aria-label="显示系统应用">
+      </label>
+    </div>
+    <input id="q" class="search" type="search" placeholder="搜索包名，例如 emmx、chrome" aria-label="搜索应用">
+    <ul id="list" class="apps" role="list"></ul>
+    <button id="save" class="primary" type="button">应用</button>
+    <div class="row" style="margin-top:8px">
+      <span class="muted">改动需点「应用」才写入规则</span>
+      <button id="clear" class="secondary" type="button">清空</button>
+    </div>
+  </section>
+
+  <details class="card">
+    <summary>拦截详情<span class="summary-hint">端口与规则链</span></summary>
+    <div class="detail-body">
+      <dl>
+        <dt>IPv4 规则</dt><dd id="m4">—</dd>
+        <dt>IPv6 规则</dt><dd id="m6">—</dd>
+        <dt>目标端口</dt><dd>3478–3479</dd>
+        <dt>　</dt><dd>19302–19309</dd>
+        <dt>规则链</dt><dd>STUNBLOCK → OUTPUT</dd>
+      </dl>
+      <p class="hint">被勾选的应用无法建立 WebRTC 连接（网页会议、网页语音、云游戏）。普通浏览、视频、AI 对话不受影响，TCP 一条都不碰。</p>
+    </div>
+  </details>
+
+  <details class="card">
+    <summary>关于<span class="summary-hint">生效方式</span></summary>
+    <div class="detail-body">
+      <p class="hint"><strong>本模块由 AI 创作</strong>，与 colorOSWIFI感知 原作者无隶属关系，也未获得授权；界面仅作风格参考，代码与功能为独立实现。</p>
+      <p class="hint">重启后由开机脚本自动重新应用；本页面只读写配置并触发应用，不常驻后台。</p>
+      <p class="hint">配置在 /data/adb/webrtc_guard/packages，一行一个包名。</p>
+    </div>
+  </details>
+
+  <p id="message" role="status" aria-live="polite"></p>
+  <footer>
+    WebRTC Guard · 规则链 STUNBLOCK<br>
+    界面参考 colorOSWIFI感知 v1.7.0 · 作者 酷安@NVMEX夜莺<br>
+    本模块由 AI 创作，与原作者无隶属关系，未获作者授权
+  </footer>
+</main>
+
+<script>
+const BIN = "/data/adb/modules/webrtc_guard/bin/stun.sh";
+let APPS = [];
+const sel = new Set();
+const $ = id => document.getElementById(id);
+const hasKsu = () => typeof ksu !== "undefined" && typeof ksu.exec === "function";
+
+/* 兼容两代 KernelSU WebUI 接口：
+   新版 ksu.exec(cmd, opts) 返回 Promise；
+   旧版 ksu.exec(cmd, opts, callbackName) 通过全局回调返回 (errno, stdout, stderr)。 */
+let seq = 0;
+function sh(cmd, timeout = 15000){
+  return new Promise((resolve, reject) => {
+    if (!hasKsu()) return reject(new Error("请从支持 WebUI 的模块管理器打开"));
+    const name = "stunBlockReply" + (++seq);
+    let settled = false;
+    const timer = setTimeout(() => finish(1, "", "管理器未返回结果，请刷新确认"), timeout);
+    function finish(errno, stdout, stderr){
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      delete window[name];
+      Number(errno) === 0
+        ? resolve(String(stdout || ""))
+        : reject(new Error(String(stderr || stdout || "操作失败").trim()));
+    }
+    window[name] = finish;
+    let ret;
+    try { ret = window.ksu.exec(cmd, "{}", name); }
+    catch (e) { return finish(1, "", e && e.message ? e.message : "执行失败"); }
+    if (ret && typeof ret.then === "function"){
+      ret.then(r => {
+        if (r && typeof r === "object" && "errno" in r) return finish(r.errno, r.stdout, r.stderr);
+        if (typeof r === "string"){
+          try { const o = JSON.parse(r); if (o && "errno" in o) return finish(o.errno, o.stdout, o.stderr); } catch (e) {}
+          return finish(0, r, "");
+        }
+        finish(0, "", "");
+      }).catch(e => finish(1, "", e && e.message ? e.message : "执行失败"));
+    }
+  });
+}
+function msg(t, bad){
+  const el = $("message");
+  el.textContent = t || "";
+  el.className = bad ? "error" : "";
+}
+function stamp(){
+  const d = new Date(), p = n => String(n).padStart(2, "0");
+  $("updated").textContent = "更新于 " + p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
+}
+let showSys = false;
+try { showSys = localStorage.getItem("sb_show_sys") === "1"; } catch (e) {}
+
+function paint(){
+  const q = $("q").value.trim().toLowerCase();
+  const rows = APPS.filter(a => (showSys || !a.sys)
+    && (!q || a.pkg.toLowerCase().includes(q) || (a.label || "").toLowerCase().includes(q)));
+  $("listHint").textContent = showSys
+    ? "全部 " + APPS.length + " 个应用"
+    : "第三方 " + APPS.filter(a => !a.sys).length + " 个";
+  $("picked").textContent = "已选 " + sel.size + " 个";
+  const ul = $("list");
+  if (!rows.length){
+    ul.innerHTML = '<li class="empty">没有匹配的应用</li>';
+    return;
+  }
+  ul.innerHTML = rows.map(a => `
+    <li>
+      <div style="min-width:0">
+        ${a.label && a.label !== a.pkg
+          ? `<div class="app-name">${a.label}</div><div class="app-pkg">${a.pkg}</div>`
+          : `<div class="app-name">${a.pkg}</div>`}
+        <div class="app-meta">uid ${a.uid}</div>
+      </div>
+      <input type="checkbox" role="switch" data-pkg="${a.pkg}" ${sel.has(a.pkg) ? "checked" : ""} aria-label="${a.pkg}">
+    </li>`).join("");
+}
+async function refresh(){
+  try{
+    const out = await sh(`sh ${BIN} status`);
+    const m4 = /iptables:\s*(\d+)/.exec(out), m6 = /ip6tables:\s*(\d+)/.exec(out);
+    const c4 = m4 ? +m4[1] : 0;
+    $("m4").textContent = m4 ? m4[1] + " 条" : "—";
+    $("m6").textContent = m6 ? m6[1] + " 条" : "—";
+    $("count").textContent = String(sel.size);
+    const st = $("state");
+    if (sel.size > 0 && c4 > 0){ st.textContent = "受保护"; st.className = "badge"; }
+    else if (sel.size > 0){ st.textContent = "未生效"; st.className = "badge off"; }
+    else { st.textContent = "未启用"; st.className = "badge off"; }
+    stamp();
+  }catch(e){
+    $("state").textContent = "读取失败"; $("state").className = "badge off";
+    msg("状态读取失败：" + e.message, true);
+  }
+}
+async function load(){
+  try{
+    const out = await sh(`sh ${BIN} list`);
+    APPS = out.trim().split("\n").filter(Boolean).map(l => {
+      const p = l.split("\t");
+      return { pkg: p[0], uid: p[1], on: p[2] === "1", label: p[3] || "", sys: p[4] !== "1" };
+    }).sort((a, b) => (b.sys - a.sys) || (a.label || a.pkg).localeCompare(b.label || b.pkg, "zh"));
+    sel.clear();
+    APPS.filter(a => a.on).forEach(a => sel.add(a.pkg));
+    paint();
+    await refresh();
+    doctor();
+  }catch(e){
+    $("state").textContent = "不可用"; $("state").className = "badge off";
+    msg("读取应用列表失败：" + e.message, true);
+  }
+}
+/* 三个关键状态做成方块，其余（iptables 路径、链、跳转等）直接落到底部小字 */
+const TILE = new Set(["开关", "规则", "开机自启"]);
+async function doctor(){
+  const tEl = $("tiles"), dEl = $("diag");
+  try{
+    const out = await sh(`sh ${BIN} doctor`);
+    const rows = out.trim().split("\n").filter(Boolean).map(l => {
+      const p = l.split("\t");
+      return { s: p[0] || "warn", n: p[1] || "", d: p[2] || "", v: p[3] || p[2] || "" };
+    });
+    tEl.innerHTML = rows.filter(r => TILE.has(r.n)).map(r => `
+      <div class="tile">
+        <span class="tl"><span class="dot ${r.s}"></span>${r.n}</span>
+        <span class="tv">${r.v}</span>
+      </div>`).join("");
+    dEl.innerHTML = rows.filter(r => !TILE.has(r.n)).map(r =>
+      `<div><b>${r.n}</b><span>${r.d}</span></div>`).join("");
+  }catch(e){
+    tEl.innerHTML = `<div class="tile"><span class="tl"><span class="dot fail"></span>自检</span><span class="tv">失败</span></div>`;
+    dEl.innerHTML = `<div><b></b><span>${e.message}</span></div>`;
+  }
+}
+$("doctor").addEventListener("click", doctor);
+$("repair").addEventListener("click", async () => {
+  const b = $("repair");
+  b.disabled = true; b.textContent = "修复中…";
+  try{
+    const out = await sh(`sh ${BIN} repair`);
+    msg((out || "").trim() || "已修复");
+    await refresh();
+    await doctor();
+  }catch(e){
+    msg("修复失败：" + e.message, true);
+  }finally{
+    b.disabled = false; b.textContent = "修复";
+  }
+});
+$("q").addEventListener("input", paint);
+$("sysToggle").checked = showSys;
+$("sysToggle").addEventListener("change", e => {
+  showSys = !!e.target.checked;
+  try { localStorage.setItem("sb_show_sys", showSys ? "1" : "0"); } catch (err) {}
+  paint();
+});
+$("list").addEventListener("change", e => {
+  const p = e.target && e.target.dataset ? e.target.dataset.pkg : null;
+  if (!p) return;
+  e.target.checked ? sel.add(p) : sel.delete(p);
+  paint();
+});
+$("refresh").addEventListener("click", refresh);
+$("save").addEventListener("click", async () => {
+  const b = $("save");
+  b.disabled = true; b.textContent = "应用中…";
+  try{
+    const list = Array.from(sel).join(" ");
+    const out = await sh(list ? `sh ${BIN} set ${list}` : `sh ${BIN} clear`);
+    msg((out || "").trim() || "已应用");
+    await refresh();
+    doctor();
+  }catch(e){
+    msg("应用失败：" + e.message, true);
+  }finally{
+    b.disabled = false; b.textContent = "应用";
+  }
+});
+$("clear").addEventListener("click", () => {
+  sel.clear(); paint();
+  msg("已取消全部勾选，点「应用」才写入");
+});
+load();
+</script>
+</body>
+</html>
