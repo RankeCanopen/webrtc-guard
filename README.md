@@ -33,6 +33,13 @@ WebRTC 用 UDP 直连打洞。多数代理只接管 TCP，于是浏览器一个 
 2. 在 KernelSU / SukiSU / APatch 的模块页选择「从本地安装」
 3. 重启或直接打开模块 WebUI
 
+安装时 `customize.sh` 会先做检查：
+
+- 缺 `iptables` 或 `iptables -m owner` → **直接中止安装**，装上拦不住
+- 没有 `ip6tables` / Android 版本偏旧 → 只提示，不拦
+- 检测到旧模块 `stun_block`、或旧的独立自启脚本 → 提示并清理，避免重复应用
+- 自动把旧目录的勾选清单迁移到 `/data/adb/webrtc_guard`
+
 Magisk 官方版没有模块 WebUI，只能用下面的命令行方式。
 
 ## 使用
@@ -106,6 +113,7 @@ iptables -A STUNBLOCK -p udp -m owner --uid-owner <uid> --dport 19302:19309 -j D
 
 ```
 action.sh              模块卡片操作按钮（暂停/恢复）
+customize.sh           安装期检查与配置迁移
 bin/stun.sh            全部命令
 bin/labels.builtin.tsv 内置常用应用名
 service.sh             开机应用
