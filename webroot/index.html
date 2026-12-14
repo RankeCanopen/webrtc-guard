@@ -88,6 +88,8 @@ ul.apps li:last-child{border-bottom:0}
   font-size:11px;color:var(--muted)}
 .loglist{margin-top:6px;font-size:11px;color:var(--muted);line-height:1.7;
   font-variant-numeric:tabular-nums;white-space:pre-wrap;overflow-wrap:anywhere}
+.btn-block{display:block;width:100%;padding:11px 12px;border-radius:11px;
+  text-align:center;font-size:12.5px}
 .empty{color:var(--muted);font-size:11px;text-align:center;padding:22px 0;justify-content:center}
 input[role=switch]{appearance:none;flex-shrink:0;width:44px;height:27px;border-radius:30px;
   background:var(--switch-off);position:relative;cursor:pointer;transition:background .12s;margin:0}
@@ -197,9 +199,9 @@ footer{color:var(--muted);font-size:10px;text-align:center;margin-top:14px}
       <div class="loghead">最近事件</div>
       <div id="logs" class="loglist">读取中…</div>
       <p class="hint" id="logPath">日志文件：读取中…</p>
-      <div class="row" style="margin-top:12px;justify-content:flex-end;gap:6px">
-        <button id="logExport" class="secondary" type="button">导出</button>
-        <button id="logRefresh" class="secondary" type="button">刷新</button>
+      <div style="margin-top:12px;display:flex;flex-direction:column;gap:8px">
+        <button id="logRefresh" class="secondary btn-block" type="button">刷新</button>
+        <button id="logExport" class="secondary btn-block" type="button">导出</button>
       </div>
     </div>
   </details>
