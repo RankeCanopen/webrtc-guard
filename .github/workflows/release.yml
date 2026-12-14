@@ -28,7 +28,8 @@ jobs:
       - name: 打包模块
         run: |
           mkdir -p out
-          (cd src && zip -r ../out/webrtc_guard.zip . -x '.github/*')
+          # .github、.gitignore、out 只属于仓库，不该进模块包
+          (cd src && zip -r ../out/webrtc_guard.zip . -x '.github/*' -x '.gitignore')
           unzip -l out/webrtc_guard.zip
 
       - name: 发布 Release
