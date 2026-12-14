@@ -1,61 +1,160 @@
-com.tencent.mm	微信
-com.tencent.mobileqq	QQ
-com.tencent.wework	企业微信
-com.tencent.androidqqmail	QQ邮箱
-com.tencent.mtt	QQ浏览器
-com.tencent.qqlive	腾讯视频
-com.tencent.qqmusic	QQ音乐
-com.tencent.wemeet.app	腾讯会议
-com.eg.android.AlipayGphone	支付宝
-com.taobao.taobao	淘宝
-com.tmall.wireless	天猫
-com.xunmeng.pinduoduo	拼多多
-com.jingdong.app.mall	京东
-com.sankuai.meituan	美团
-me.ele	饿了么
-com.sdu.didi.psnger	滴滴出行
+andes.oplus.documentsreader	Documents
+app.operit	Operit2
+bin.mt.plus	MT管理器
+bin.mt.termex	MTermEx
+cmb.pb	招商银行
+cn.wps.moffice_eng	WPS Office
+com.Bilibili_Innocent_Lab.xposedmodule	Bilibili_Innocent_Lab
+com.MobileTicket	铁路12306
+com.UCMobile	UC浏览器
+com.ai.obc.cbn.app	中国广电
+com.alibaba.android.rimet	钉钉
+com.aliyun.tongyi	千问
+com.android.chrome	Chrome
+com.android.email	Mail
+com.anthropic.claude	Claude
+com.arslan.shizuwall	ShizuWall
 com.autonavi.minimap	高德地图
+com.azure.authenticator	Authenticator
 com.baidu.BaiduMap	百度地图
 com.baidu.searchbox	百度
-com.ss.android.ugc.aweme	抖音
-com.ss.android.article.news	今日头条
-com.smile.gifmaker	快手
-com.xingin.xhs	小红书
-com.sina.weibo	微博
-com.zhihu.android	知乎
-tv.danmaku.bili	哔哩哔哩
-com.qiyi.video	爱奇艺
-com.youku.phone	优酷
-com.netease.cloudmusic	网易云音乐
-com.netease.mobimail	网易邮箱
-com.MobileTicket	铁路12306
-com.ai.obc.cbn.app	中国广电
-com.greenpoint.android.mc10086.activity	中国移动
-cmb.pb	招商银行
-com.alibaba.android.rimet	钉钉
-com.ss.android.lark	飞书
-cn.wps.moffice_eng	WPS Office
-com.quark.browser	夸克
-com.UCMobile	UC浏览器
-com.microsoft.emmx	Edge
-com.android.chrome	Chrome
-org.mozilla.firefox	Firefox
-com.google.android.youtube	YouTube
+com.byyoung.setting	爱玩机工具箱
+com.coloros.alarmclock	Clock
+com.coloros.backuprestore	Clone Phone
+com.coloros.calculator	Calculator
+com.coloros.calendar	Calendar
+com.coloros.compass2	Compass
+com.coloros.familyguard	Family Care
+com.coloros.filemanager	My Files
+com.coloros.note	Notes
+com.coloros.ocrscanner	OSee
+com.coloros.shortcuts	Breeno Shortcuts
+com.coloros.soundrecorder	Recorder
+com.coloros.translate	Translate
+com.coloros.weather2	Weather
+com.coolapk.market	酷安
+com.deepseek.chat	DeepSeek
+com.discord	Discord
+com.dragon.read	番茄免费小说
+com.eg.android.AlipayGphone	支付宝
+com.facebook.katana	Facebook
+com.fanjv.netproxy	NetProxy
+com.finalwire.aida64	AIDA64
+com.finshell.wallet	Wallet
+com.follow.clash	FlClash
+com.github.android	GitHub
+com.google.android.apps.bard	Gemini
+com.google.android.contactkeys	Android System Key Verifier
 com.google.android.gm	Gmail
 com.google.android.googlequicksearchbox	Google
-com.google.android.apps.bard	Gemini
-com.openai.chatgpt	ChatGPT
-com.anthropic.claude	Claude
-com.google.android.contactkeys	Android System Key Verifier
-org.telegram.messenger	Telegram
-com.whatsapp	WhatsApp
-com.discord	Discord
-com.twitter.android	X
+com.google.android.youtube	YouTube
+com.gopeed.gopeed	Gopeed
+com.greenpoint.android.mc10086.activity	中国移动
+com.happyelements.silverpalace.bilibili	Silver Palace
+com.heytap.health	OPPO Health
+com.heytap.music	音乐
+com.heytap.reader	阅读
+com.heytap.themestore	Theme Store
+com.heytap.yoli	OPPO Videos
+com.hypergryph.arknights	明日方舟
+com.hypergryph.endfield	明日方舟：终末地
 com.instagram.android	Instagram
-com.facebook.katana	Facebook
-com.zhiliaoapp.musically	TikTok
+com.jingdong.app.mall	京东
+com.kugou.android	酷狗音乐
+com.larus.nova	豆包
+com.luckyzyx.luckytool	LuckyTool
+com.max.xiaoheihe	小黑盒
+com.microsoft.emmx	Edge
+com.moonshot.kimichat	Kimi
+com.nearme.gamecenter	Game Center
+com.netease.cloudmusic	网易云音乐
+com.netease.mobimail	网易邮箱
+com.netease.party.nearme.gamecenter	蛋仔派对
 com.netflix.mediaclient	Netflix
+com.njh.biubiu	biubiu加速器
+com.omarea.vtools	Scene
+com.oneplus.bbs	一加社区
+com.oneplus.brickmode	Zen Space
+com.oneplus.member	我的一加
+com.openai.chatgpt	ChatGPT
+com.oplus.aipaper	NoteSpace
+com.oplus.consumerIRApp	IR Remote
+com.oplus.keyboard	Breeno Keyboard
+com.oplus.melody	Wireless Earphones
+com.oplus.phonemanagerlite	Phone Manager
+com.oplus.play	Quick Game
+com.oplus.riderMode	Outdoor mode
+com.oplus.tips	Tips
+com.oppo.store	OPPO 商城
+com.phoenix.read	红果免费短剧
+com.qiyi.video	爱奇艺
+com.quark.browser	夸克
+com.redteamobile.roaming	ORoaming
+com.rosan.installer.x.revived	InstallerX Revived
+com.sankuai.meituan	美团
+com.sdu.didi.psnger	滴滴出行
+com.seayoo.ggd.nearme.gamecenter	鹅鸭杀
+com.shark.kty	Shark
+com.shottrick.game	酒鬼女神的酒诡
+com.sina.weibo	微博
+com.smile.gifmaker	快手
+com.sohu.inputmethod.sogouoem	Sogou Keyboard Customized Version
 com.spotify.music	Spotify
+com.ss.android.article.news	今日头条
+com.ss.android.lark	飞书
+com.ss.android.ugc.aweme	抖音
+com.sukisu.nova	SukiSU Nova
+com.suqi8.oshin	OShin
+com.taobao.idlefish	闲鱼
+com.taobao.taobao	淘宝
+com.taocrypt.micmask	MicMask
+com.taptap	TapTap
+com.tencent.KiHan	火影忍者
+com.tencent.androidqqmail	QQ邮箱
+com.tencent.mm	微信
+com.tencent.mobileqq	QQ
+com.tencent.mtt	QQ浏览器
+com.tencent.nrc	洛克王国：世界
+com.tencent.qqlive	腾讯视频
+com.tencent.qqmusic	QQ音乐
+com.tencent.tmgp.codev	无畏契约：源能行动
+com.tencent.tmgp.dfm	三角洲行动
+com.tencent.uc	异人之下
+com.tencent.wemeet.app	腾讯会议
+com.tencent.wework	企业微信
+com.tick.service	Stocks
+com.tmall.wireless	天猫
+com.tongcheng.android	同程旅行
+com.twilight.toolsapp	暮光工具箱
+com.twitter.android	X
+com.unionpay.tsmservice	银联可信服务安全组件
 com.valvesoftware.android.steam.community	Steam
-com.github.android	GitHub
-bin.mt.plus	MT管理器
+com.whatsapp	WhatsApp
+com.xiaoji.egggame	GameHub
+com.xingin.xhs	小红书
+com.xs.fm	番茄畅听
+com.xunmeng.pinduoduo	拼多多
+com.yitong.mbank.psbc	邮储银行
+com.youku.phone	优酷
+com.yunx.app	云析
+com.zhaopin.social	智联招聘
+com.zhihu.android	知乎
+com.zhiliaoapp.musically	TikTok
+com.zuyqa.launchermodule	云漾
+dev.idroid.panel	iDroid
+idm.internet.download.manager.plus	1DM+
+io.github.andrealtb.coloroslyrics.provider.kugou	酷狗音乐歌词 Provider
+io.github.andrealtb.lockscreenlyrics	ColorOS Live Lyrics Bridge
+io.github.ccch1mneyyy.dsh_app	DSH Go
+io.github.ex3124.unlockcngms	Unlock CN GMS
+io.github.hoerire.free	Free
+io.github.hyprivacy	HyperPrivacy
+io.github.lzghzr.biliveinvisible	哔哩哔哩直播隐身观看
+io.github.offlineglass	liquidTab for OPPO
+io.github.vividbeacon43.wxentry	WXEntry
+make.more.r2d2.cellular_z	Cellular-Z
+me.ele	饿了么
+me.yxp.qfun	QFun
+org.mozilla.firefox	Firefox
+org.telegram.messenger	Telegram
+tv.danmaku.bili	哔哩哔哩

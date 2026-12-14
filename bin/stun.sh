@@ -202,19 +202,52 @@ export_log() {
   [ -d "$dir" ] || { echo "找不到 Download 目录"; return 1; }
   dst="$dir/webrtc-guard-$(date +%Y%m%d-%H%M%S).log"
   ver=$(sed -n 's/^version=//p' "$MODDIR_GUARD/module.prop" 2>/dev/null | head -n 1)
+
+  # 管理器与安装方式：排查问题时要先知道这些
+  if [ -f /data/adb/ksud ]; then
+    mgr="KernelSU $(/data/adb/ksud -V 2>/dev/null | head -n 1 | sed 's/^ksud //')"
+  elif command -v magisk >/dev/null 2>&1; then
+    mgr="Magisk $(magisk -v 2>/dev/null | head -n 1)"
+  else
+    mgr="未知"
+  fi
+  if [ -d "$MODDIR_GUARD" ]; then mode="模块安装"; else mode="独立部署"; fi
+
   {
     echo "# WebRTC Guard 日志导出"
-    echo "# 时间: $(date '+%Y-%m-%d %H:%M:%S')"
-    echo "# 版本: ${ver:-独立部署}"
-    echo "# 机型: $(getprop ro.product.model 2>/dev/null) / Android $(getprop ro.build.version.release 2>/dev/null)"
+    echo "# 导出时间: $(date '+%Y-%m-%d %H:%M:%S %Z')"
+    echo "#"
+    echo "# === 环境 ==="
+    echo "# 设备: $(getprop ro.product.brand 2>/dev/null) $(getprop ro.product.model 2>/dev/null)"
+    echo "# Android: $(getprop ro.build.version.release 2>/dev/null) (API $(getprop ro.build.version.sdk 2>/dev/null)) · $(getprop ro.product.cpu.abi 2>/dev/null)"
+    echo "# 内核: $(uname -r 2>/dev/null)"
+    echo "# SELinux: $(getenforce 2>/dev/null || cat /sys/fs/selinux/enforce 2>/dev/null)"
+    echo "# 管理器: $mgr"
+    echo "# 模块版本: ${ver:-无} · $mode"
+    echo "#"
+    echo "# === 自检 ==="
+    doctor | tr '\t' ' ' | sed 's/^/# /'
     echo "#"
     echo "# === 状态 ==="
     status | sed 's/^/# /'
     echo "#"
     echo "# === 生效核对 ==="
-    verify | sed 's/^/# /'
+    verify | tr '\t' ' ' | sed 's/^/# /'
     echo "#"
-    echo "# === 事件 ==="
+    echo "# === 配置 ==="
+    echo "# 勾选 $(wc -l < "$CONF" | tr -d ' ') 个应用"
+    while IFS= read -r pkg; do
+      [ -n "$pkg" ] || continue
+      echo "#   $pkg  uid=$(uid_of "$pkg")  $(label_of "$pkg")"
+    done < "$CONF"
+    echo "#"
+    echo "# === 规则 ==="
+    echo "# IPv4 $CHAIN:"
+    iptables -w -S "$CHAIN" 2>/dev/null | sed 's/^/#   /'
+    echo "# IPv6 $CHAIN:"
+    ip6tables -w -S "$CHAIN" 2>/dev/null | sed 's/^/#   /'
+    echo "#"
+    echo "# === 事件日志（最近 200 行）==="
     tail -n 200 "$LOGF" 2>/dev/null
   } > "$dst" 2>/dev/null
   chmod 644 "$dst" 2>/dev/null
@@ -328,9 +361,38 @@ toggle()  { if state_on; then disable; else enable; fi; }
 repair_impl() {
   logf "修复：重建规则"
   mkdir -p "$BASE" 2>/dev/null
-  [ -f "$CONF" ] || : > "$CONF"
   mkdir -p "$LOGDIR" 2>/dev/null
   [ -f "$LOGF" ] || : > "$LOGF"
+
+  # ---- 配置文件修复 ----
+  # 之前这里只做「文件不存在就建一个空文件」，所以内容坏了（无效字符、重复行、
+  # 已卸载应用）、权限不对、开关值异常都不会被修好；自检的「配置/应用」告警
+  # 点修复也不会消失。现在把这几类都归一化。
+  [ -f "$CONF" ] || : > "$CONF"
+  tmp="$CONF.tmp"
+  : > "$tmp"
+  stale=""
+  while IFS= read -r line; do
+    p=$(printf '%s' "$line" | tr -d ' \t\r')
+    [ -n "$p" ] || continue
+    case "$p" in *[!a-zA-Z0-9._]*) continue ;; esac
+    grep -qxF "$p" "$tmp" && continue
+    if [ -z "$(uid_of "$p")" ]; then stale="$stale $p"; continue; fi
+    echo "$p" >> "$tmp"
+  done < "$CONF"
+  mv "$tmp" "$CONF" 2>/dev/null
+  chmod 644 "$CONF" 2>/dev/null
+  [ -n "$stale" ] && logf "修复：移除失效应用$stale"
+
+  # 开关文件只能是 0/1，缺失或异常按开启处理
+  case "$(cat "$BASE/enabled" 2>/dev/null)" in
+    0|1) ;;
+    *) echo 1 > "$BASE/enabled" 2>/dev/null ;;
+  esac
+  chmod 644 "$BASE/enabled" 2>/dev/null
+
+  [ -f "$BASE/labels.tsv" ] || : > "$BASE/labels.tsv"
+  chmod 644 "$BASE/labels.tsv" 2>/dev/null
 
   MOD=/data/adb/modules/webrtc_guard
   if [ -f "$MOD/service.sh" ]; then
