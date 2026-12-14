@@ -156,27 +156,26 @@ footer{color:var(--muted);font-size:10px;text-align:center;margin-top:14px}
     <div id="diag" class="diag"></div>
   </section>
 
-  <section class="card" aria-labelledby="apps-title">
-    <div class="row">
-      <h2 id="apps-title">应用列表</h2>
-      <output id="picked" class="muted">已选 0 个</output>
+  <details class="card" open>
+    <summary>应用列表<span class="summary-hint" id="picked">已选 0 个</span></summary>
+    <div class="detail-body">
+      <p class="hint">勾选后点「应用」，只拦这些应用的 UDP 3478–3479、19302–19309。</p>
+      <div class="row" style="margin-top:10px">
+        <span class="muted" id="listHint">仅显示第三方应用</span>
+        <label class="swrow">
+          <span class="muted" style="margin-right:6px">显示系统应用</span>
+          <input id="sysToggle" type="checkbox" role="switch" aria-label="显示系统应用">
+        </label>
+      </div>
+      <input id="q" class="search" type="search" placeholder="搜索包名，例如 emmx、chrome" aria-label="搜索应用">
+      <ul id="list" class="apps" role="list"></ul>
+      <button id="save" class="primary" type="button">应用</button>
+      <div class="row" style="margin-top:8px">
+        <span class="muted">改动需点「应用」才写入规则</span>
+        <button id="clear" class="secondary" type="button">清空</button>
+      </div>
     </div>
-    <p class="hint">勾选后点「应用」，只拦这些应用的 UDP 3478–3479、19302–19309。</p>
-    <div class="row" style="margin-top:10px">
-      <span class="muted" id="listHint">仅显示第三方应用</span>
-      <label class="swrow">
-        <span class="muted" style="margin-right:6px">显示系统应用</span>
-        <input id="sysToggle" type="checkbox" role="switch" aria-label="显示系统应用">
-      </label>
-    </div>
-    <input id="q" class="search" type="search" placeholder="搜索包名，例如 emmx、chrome" aria-label="搜索应用">
-    <ul id="list" class="apps" role="list"></ul>
-    <button id="save" class="primary" type="button">应用</button>
-    <div class="row" style="margin-top:8px">
-      <span class="muted">改动需点「应用」才写入规则</span>
-      <button id="clear" class="secondary" type="button">清空</button>
-    </div>
-  </section>
+  </details>
 
   <details class="card">
     <summary>拦截详情<span class="summary-hint">端口与规则链</span></summary>
