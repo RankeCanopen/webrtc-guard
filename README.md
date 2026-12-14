@@ -179,7 +179,9 @@ webroot/icon.svg       模块图标
 - 开机自启脚本（`99-webrtc-guard.sh`，以及旧名 `99-dsh-stun.sh`）
 - 配置与日志目录 `/data/adb/webrtc_guard`
 - 旧版目录 `/data/adb/stun_block`、旧模块目录 `/data/adb/modules/stun_block`
-- 模块目录下的 `logs/`
+- 安装/更新暂存目录 `/data/adb/modules_update/webrtc_guard`
+
+模块本体目录 `/data/adb/modules/webrtc_guard` 由模块管理器在卸载时移除，脚本不碰它。
 
 导出到 `Download/` 的日志属于你自己保存的文件，不随卸载删除。
 
