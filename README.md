@@ -39,9 +39,6 @@ WebRTC 用 UDP 直连打洞。多数代理只接管 TCP，于是浏览器一个 
 - 包名清单与日志仅保存在本机 `/data/adb/webrtc_guard` 与手动导出的 `Download`
 - `module.prop` 未配置 `updateJson`，模块管理器不会代为请求更新接口
 
-唯一的网络行为发生在 GitHub Actions：打 tag 时从仓库下载源码、把打好的 zip 上传到 Release，
-运行在你手机之外的 GitHub 机器上。
-
 ## 安装
 
 > 版本号规则：`主.次.修`。
