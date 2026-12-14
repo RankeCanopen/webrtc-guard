@@ -31,6 +31,9 @@ rm -f /data/adb/service.d/99-dsh-stun.sh
 rm -rf /data/adb/webrtc_guard
 rm -rf /data/adb/stun_block
 rm -rf /data/adb/modules/stun_block
+# 安装/更新时可能留下 staging 目录
+rm -rf /data/adb/modules_update/webrtc_guard
+rm -rf /data/adb/modules_update/stun_block
 rm -f /data/adb/dsh-stun.sh
 rm -f /data/adb/dsh-stun-remove.sh
 
