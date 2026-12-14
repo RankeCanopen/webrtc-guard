@@ -3,6 +3,9 @@ name: Release
 # 推 v* 的 tag 时自动打包并发布 Release。
 # 必须打包成 zip 挂在 Release 上：GitHub 的「Download ZIP」会多一层目录，
 # 模块管理器要求 module.prop 在压缩包根目录，装了会失败。
+#
+# 注意：本仓库是 SHA-256 对象格式，actions/checkout 目前不支持，
+# 所以这里用 API 下载 tarball 再解包，避免 checkout 直接失败。
 on:
   push:
     tags:
@@ -15,13 +18,17 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: 下载源码
+        run: |
+          curl -fsSL -o src.tar.gz \
+            "https://api.github.com/repos/${{ github.repository }}/tarball/${{ github.ref_name }}"
+          mkdir -p src
+          tar xzf src.tar.gz -C src --strip-components=1
 
       - name: 打包模块
         run: |
           mkdir -p out
-          zip -r out/webrtc_guard.zip . \
-            -x '.git/*' -x 'out/*' -x '.github/*'
+          (cd src && zip -r ../out/webrtc_guard.zip . -x '.github/*')
           unzip -l out/webrtc_guard.zip
 
       - name: 发布 Release
