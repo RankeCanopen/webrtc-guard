@@ -33,7 +33,7 @@ WebRTC 用 UDP 直连打洞。多数代理只接管 TCP，于是浏览器一个 
 > **第一位**表示「可以正常使用、大部分机型没问题」，**第二位**表示界面大改，**第三位**表示修 bug。
 > 当前 `0.0.1` 还在开发期，尚未达到第一个稳定里程碑；界面大改会落到 `0.x.0`，修 bug 落到 `0.0.x`。
 
-1. 下载 `webrtc_guard.zip`
+1. 从 [Releases](../../releases) 下载 `webrtc_guard.zip`（不要用页面的 Download ZIP，会多一层目录）
 2. 在 KernelSU / SukiSU / APatch 的模块页选择「从本地安装」
 3. 重启或直接打开模块 WebUI
 
