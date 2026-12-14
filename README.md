@@ -67,6 +67,8 @@ sh $STUN list        # 包名 / uid / 是否勾选 / 应用名 / 是否第三方
 sh $STUN status      # 规则条数、应用数、开关状态
 sh $STUN doctor      # 9 项自检
 sh $STUN repair      # 一键修复：拆链重建，清理重复规则
+sh $STUN verify      # 逐个应用核对是否真的被拦（IPv4/IPv6 各 2 条）
+sh $STUN log 20      # 最近 20 条事件
 sh $STUN set com.microsoft.emmx com.quark.browser
 sh $STUN disable     # 暂停（保留清单）
 sh $STUN enable      # 恢复
@@ -84,6 +86,19 @@ sh $STUN clear       # 清空清单
 | 红 | 失败：保护可能不生效 |
 
 「规则」一项显示「实际 / 应为」。若显示 `4 条（应 2）`，说明存在重复规则，点「修复」即可。
+
+「修复」除了重建规则，还会把开机自启补回来：装成模块时检查并修复 `service.sh` 权限，
+独立部署时缺 `service.d` 脚本就补一个。
+
+## 日志
+
+界面上「拦截详情」和「关于」之间是日志卡，分两部分：
+
+- **生效状态**：每个勾选的应用一行，`已拦截 2/2` 表示 IPv4 和 IPv6 各命中 2 条规则；
+  `未生效 0/0` 说明规则没落到这个应用上（uid 解析不到、或还没点「应用」）
+- **最近事件**：带时间戳的操作记录（应用、暂停、恢复、修复、清单变更），最多保留 200 条
+
+日志写 `/data/adb/webrtc_guard/log`，不会无限增长。
 
 ## 应用名从哪来
 

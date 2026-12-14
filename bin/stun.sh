@@ -31,6 +31,24 @@ uid_of() {
   awk -v p="$1" '$7==p{print $1; exit}' /data/system/packages.list 2>/dev/null
 }
 
+# 应用名：设备表优先，其次内置表；@ 开头的是没解析出来的资源 ID，当作没有
+label_of() {
+  v=$(awk -F'\t' -v p="$1" '$1==p{print $2; exit}' "$BASE/labels.tsv" 2>/dev/null)
+  case "$v" in ''|@*) v=$(awk -F'\t' -v p="$1" '$1==p{print $2; exit}' "$BUILTIN" 2>/dev/null) ;; esac
+  case "$v" in ''|@*) v="" ;; esac
+  printf '%s' "$v"
+}
+
+# 事件日志：一行一条，带时间，最多保留 200 行（避免无限增长）
+LOGF=$BASE/log
+logf() {
+  printf '%s %s\n' "$(date '+%m-%d %H:%M')" "$1" >> "$LOGF" 2>/dev/null
+  n=$(wc -l < "$LOGF" 2>/dev/null || echo 0)
+  if [ "$n" -gt 200 ]; then
+    tail -n 200 "$LOGF" > "$LOGF.tmp" 2>/dev/null && mv "$LOGF.tmp" "$LOGF"
+  fi
+}
+
 ensure_chain() {
   for t in $TABLES; do
     $t -w -N "$CHAIN" 2>/dev/null
@@ -72,7 +90,9 @@ flush_rules() {
 apply_impl() {
   if ! state_on; then
     flush_rules
-    echo "保护已暂停（配置保留 $(wc -l < "$CONF" | tr -d ' ') 个应用）"
+    msg="保护已暂停（配置保留 $(wc -l < "$CONF" | tr -d ' ') 个应用）"
+    echo "$msg"
+    logf "$msg"
     return 0
   fi
   ensure_chain
@@ -93,6 +113,7 @@ apply_impl() {
   msg="已应用 $used 个应用 / $n 条规则"
   [ -n "$miss" ] && msg="$msg（解析不到 uid:$miss）"
   echo "$msg"
+  logf "$msg"
 }
 
 apply() { with_lock apply_impl; }
@@ -135,6 +156,27 @@ status() {
   echo "应用: $(wc -l < "$CONF" | tr -d ' ') 个"
   if state_on; then echo "开关: 开启"; else echo "开关: 暂停"; fi
 }
+
+# 逐个应用核对是否真的生效：IPv4、IPv6 各应有 2 条规则（两个端口段）
+# 输出 状态<TAB>包名<TAB>应用名<TAB>IPv4/IPv6
+verify() {
+  while read -r pkg; do
+    [ -n "$pkg" ] || continue
+    lab=$(label_of "$pkg"); [ -n "$lab" ] || lab="$pkg"
+    u=$(uid_of "$pkg")
+    if [ -z "$u" ]; then
+      printf 'fail\t%s\t%s\t—\n' "$pkg" "$lab"
+      continue
+    fi
+    c=$(iptables -w -S "$CHAIN" 2>/dev/null | grep -c "uid-owner $u")
+    c6=$(ip6tables -w -S "$CHAIN" 2>/dev/null | grep -c "uid-owner $u")
+    if [ "$c" -ge 2 ] && [ "$c6" -ge 2 ]; then st=ok; else st=fail; fi
+    printf '%s\t%s\t%s\t%s/%s\n' "$st" "$pkg" "$lab" "$c" "$c6"
+  done < "$CONF"
+}
+
+log()  { tail -n "${2:-20}" "$LOGF" 2>/dev/null; }
+note() { logf "$1"; }
 
 # 自检：输出 状态<TAB>项目<TAB>说明<TAB>短值
 # 短值给界面上的方块用（例如"已开启"、"2 条"），说明留给底部小字。
@@ -186,10 +228,15 @@ doctor() {
   n=$(grep -c . "$CONF" 2>/dev/null)
   say ok 配置 "$( [ -w "$CONF" ] && echo 可写 || echo 只读 )，${n:-0} 个应用" "${n:-0} 个"
 
-  if [ -f /data/adb/service.d/99-webrtc-guard.sh ]; then
-    say ok 开机自启 "service.d 脚本存在" "已配置"
+  # 装成模块时靠模块自带的 service.sh；独立部署时靠 service.d 脚本。
+  # 只查 service.d 会把"已装模块"误判成缺失。
+  MOD=/data/adb/modules/webrtc_guard
+  if [ -f "$MOD/service.sh" ] && [ ! -f "$MOD/disable" ] && [ ! -f "$MOD/remove" ]; then
+    say ok 开机自启 "模块 service.sh 就绪" "已配置"
+  elif [ -f /data/adb/service.d/99-webrtc-guard.sh ]; then
+    say ok 开机自启 "独立自启脚本就绪" "已配置"
   else
-    say warn 开机自启 "没有开机脚本，重启后规则会消失" "缺失"
+    say warn 开机自启 "重启后规则可能不会自动恢复" "缺失"
   fi
 
   stale=$(iptables -w -S OUTPUT 2>/dev/null | grep 'uid-owner' | grep -c -- "-j DROP")
@@ -209,6 +256,7 @@ set_pkgs() {
     esac
     echo "$p" >> "$CONF"
   done
+  logf "更新清单：$(wc -l < "$CONF" | tr -d ' ') 个应用"
   apply
 }
 
@@ -217,16 +265,50 @@ clear_all() {
   for t in $TABLES; do
     $t -w -F "$CHAIN" 2>/dev/null
   done
+  logf "清空清单"
   echo "已清空"
 }
 
-enable()  { echo 1 > "$BASE/enabled"; apply; }
-disable_impl() { echo 0 > "$BASE/enabled"; flush_rules; echo "已暂停保护，开机也不会自动恢复；再点一次即恢复"; }
+enable()  { echo 1 > "$BASE/enabled"; logf "恢复保护"; apply; }
+disable_impl() {
+  echo 0 > "$BASE/enabled"
+  flush_rules
+  logf "暂停保护"
+  echo "已暂停保护，开机也不会自动恢复；再点一次即恢复"
+}
 disable() { with_lock disable_impl; }
 toggle()  { if state_on; then disable; else enable; fi; }
 
-# 修复：把链和跳转整段拆掉重建，清掉重复规则与重复跳转
-repair_impl() { flush_rules; apply_impl; }
+# 修复：不只重建规则，也要把"开机自启"一起修好——
+# 之前只重建规则，所以自检里"开机自启 缺失"点多少次修复都不会变。
+repair_impl() {
+  logf "修复：重建规则"
+  mkdir -p "$BASE" 2>/dev/null
+  [ -f "$CONF" ] || : > "$CONF"
+  [ -f "$LOGF" ] || : > "$LOGF"
+
+  MOD=/data/adb/modules/webrtc_guard
+  if [ -f "$MOD/service.sh" ]; then
+    # 装成模块：service.sh 负责开机应用，顺手把权限补回
+    chmod 755 "$MOD/service.sh" "$MOD/bin/stun.sh" 2>/dev/null
+  else
+    # 独立部署：没有开机脚本就补一个
+    if [ ! -f /data/adb/service.d/99-webrtc-guard.sh ]; then
+      mkdir -p /data/adb/service.d 2>/dev/null
+      printf '%s\n' '#!/system/bin/sh' \
+        'i=0' \
+        'while [ "$(getprop sys.boot_completed)" != "1" ] && [ $i -lt 100 ]; do sleep 3; i=$((i+1)); done' \
+        'sleep 8' \
+        'sh /data/adb/webrtc_guard/stun.sh apply >/dev/null 2>&1' \
+        > /data/adb/service.d/99-webrtc-guard.sh 2>/dev/null
+      chmod 755 /data/adb/service.d/99-webrtc-guard.sh 2>/dev/null
+      logf "修复：补写开机自启脚本"
+    fi
+  fi
+
+  flush_rules
+  apply_impl
+}
 repair() { with_lock repair_impl; }
 
 case "$1" in
@@ -238,7 +320,10 @@ case "$1" in
   disable)  disable ;;
   toggle)   toggle ;;
   repair)   repair ;;
+  verify)   verify ;;
+  log)      log "$@" ;;
+  note)     shift; note "$*" ;;
   set)    shift; set_pkgs "$@" ;;
   clear)  clear_all ;;
-  *)      echo "用法: sh $0 list|apply|status|doctor|enable|disable|toggle|repair|set <包名...>|clear" ; exit 2 ;;
+  *)      echo "用法: sh $0 list|apply|status|doctor|verify|log [行数]|note <文本>|enable|disable|toggle|repair|set <包名...>|clear" ; exit 2 ;;
 esac

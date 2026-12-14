@@ -72,6 +72,22 @@ ul.apps li:last-child{border-bottom:0}
 .diag div{display:flex;gap:8px;font-size:11px;color:var(--muted);line-height:1.7}
 .diag b{font-weight:500;flex:none;min-width:52px}
 .diag span{flex:1;min-width:0;overflow-wrap:anywhere}
+.verdicts{margin-top:8px}
+.verdicts .v{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:7px 0;border-bottom:1px solid var(--line);font-size:12px}
+.verdicts .v:last-child{border-bottom:0}
+.v-name{min-width:0;overflow-wrap:anywhere}
+.v-sub{font-size:10px;color:var(--muted);margin-top:1px}
+.v-state{flex:none;font-size:11px;font-weight:650}
+.v-state.ok{color:#2f9e44}
+.v-state.fail{color:#c92a2a}
+@media (prefers-color-scheme:dark){
+  .v-state.ok{color:#69db7c}.v-state.fail{color:#ff8787}
+}
+.loghead{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);
+  font-size:11px;color:var(--muted)}
+.loglist{margin-top:6px;font-size:11px;color:var(--muted);line-height:1.7;
+  font-variant-numeric:tabular-nums;white-space:pre-wrap;overflow-wrap:anywhere}
 .empty{color:var(--muted);font-size:11px;text-align:center;padding:22px 0;justify-content:center}
 input[role=switch]{appearance:none;flex-shrink:0;width:44px;height:27px;border-radius:30px;
   background:var(--switch-off);position:relative;cursor:pointer;transition:background .12s;margin:0}
@@ -173,6 +189,16 @@ footer{color:var(--muted);font-size:10px;text-align:center;margin-top:14px}
       <p class="hint">被勾选的应用无法建立 WebRTC 连接（网页会议、网页语音、云游戏）。普通浏览、视频、AI 对话不受影响，TCP 一条都不碰。</p>
     </div>
   </details>
+
+  <section class="card" aria-labelledby="log-title">
+    <div class="row">
+      <h2 id="log-title">日志</h2>
+      <button id="logRefresh" class="secondary" type="button">刷新</button>
+    </div>
+    <div id="verdicts" class="verdicts"></div>
+    <div class="loghead">最近事件</div>
+    <div id="logs" class="loglist">读取中…</div>
+  </section>
 
   <details class="card">
     <summary>关于<span class="summary-hint">生效方式</span></summary>
@@ -299,6 +325,7 @@ async function load(){
     paint();
     await refresh();
     doctor();
+    loadLog();
   }catch(e){
     $("state").textContent = "不可用"; $("state").className = "badge off";
     msg("读取应用列表失败：" + e.message, true);
@@ -327,6 +354,32 @@ async function doctor(){
   }
 }
 $("doctor").addEventListener("click", doctor);
+/* 日志：每个受保护应用是否真的被拦（IPv4/IPv6 各 2 条规则），以及最近事件 */
+async function loadLog(){
+  const v = $("verdicts"), l = $("logs");
+  try{
+    const [vo, lo] = await Promise.all([
+      sh(`sh ${BIN} verify`),
+      sh(`sh ${BIN} log 8`)
+    ]);
+    const rows = vo.trim().split("\n").filter(Boolean).map(x => {
+      const p = x.split("\t");
+      return { st: p[0], pkg: p[1], name: p[2], cnt: p[3] };
+    });
+    v.innerHTML = rows.length
+      ? rows.map(r => `
+        <div class="v">
+          <div class="v-name">${r.name}<div class="v-sub">${r.pkg}</div></div>
+          <div class="v-state ${r.st}">${r.st === "ok" ? "已拦截 " + r.cnt : "未生效 " + r.cnt}</div>
+        </div>`).join("")
+      : '<div class="v"><div class="v-name">还没有选择应用</div></div>';
+    l.textContent = (lo || "").trim() || "暂无事件";
+  }catch(e){
+    v.innerHTML = `<div class="v"><div class="v-name">读取失败：${e.message}</div></div>`;
+    l.textContent = "";
+  }
+}
+$("logRefresh").addEventListener("click", loadLog);
 $("repair").addEventListener("click", async () => {
   const b = $("repair");
   b.disabled = true; b.textContent = "修复中…";
@@ -335,6 +388,7 @@ $("repair").addEventListener("click", async () => {
     msg((out || "").trim() || "已修复");
     await refresh();
     await doctor();
+    await loadLog();
   }catch(e){
     msg("修复失败：" + e.message, true);
   }finally{
@@ -364,6 +418,7 @@ $("save").addEventListener("click", async () => {
     msg((out || "").trim() || "已应用");
     await refresh();
     doctor();
+    loadLog();
   }catch(e){
     msg("应用失败：" + e.message, true);
   }finally{
